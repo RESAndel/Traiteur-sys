@@ -1,202 +1,186 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="card">
-    <a href="{{ url_for('commandes') }}">← Retour aux commandes</a>
-    <div class="summary-header">
-        <div>
-            <h1>Commande #{{ commande.id }}</h1>
-            <p>{{ commande.client.nom }} · {{ commande.date_evenement.strftime('%d/%m/%Y %H:%M') }}</p>
-        </div>
-        <div class="status-stack">
-            <span class="badge badge-info">{{ commande.statut }}</span>
-            <span class="badge {% if commande.statut_paiement == 'Payé' %}status-paye{% elif commande.statut_paiement == 'Partiel' %}status-partiel{% else %}status-en-attente{% endif %}">
-                {{ commande.statut_paiement }}
-            </span>
-        </div>
-    </div>
+<div style="margin-bottom: 30px;">
+    {{ button("← Retour au registre", href=url_for('commandes'), variant="outline", size="sm", icon="arrow-left") }}
+</div>
 
-    <div class="recap-grid">
-        <p><strong>Client:</strong> {{ commande.client.nom }}</p>
-        <p><strong>Téléphone:</strong> {{ commande.client.telephone or '-' }}</p>
-        <p><strong>Email:</strong> {{ commande.client.email }}</p>
-        <p><strong>Lieu:</strong> {{ commande.lieu or '-' }}</p>
-        <p><strong>Personnes:</strong> {{ commande.nombre_personnes }}</p>
-        <p><strong>Employé:</strong>
-            {% if commande.employes %}
-                {{ commande.employes[0].nom }} - {{ commande.employes[0].poste }}
-            {% else %}
-                Non assigné
-            {% endif %}
-        </p>
+<div class="dashboard-header" style="margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1 style="font-size: 2.5rem; font-weight: 900; margin: 0;">Dossier #{{ commande.id }}</h1>
+        <p style="color: var(--text-secondary); font-size: 1.1rem;">{{ commande.client.nom }} · {{ commande.date_evenement.strftime('%d/%m/%Y %H:%M') }}</p>
+    </div>
+    <div style="display: flex; gap: 15px;">
+        {{ badge(commande.statut, variant="info") }}
+        {{ badge("Paiement: " ~ commande.statut_paiement, variant="success" if commande.statut_paiement == 'Payé' else ("warning" if commande.statut_paiement == 'Partiel' else "danger")) }}
     </div>
 </div>
 
-<div class="workflow-steps">
-    <div class="card">
-        <h2>Étape 3 - Plats</h2>
-        <form action="{{ url_for('add_plat_to_commande', id=commande.id) }}" method="POST">
-            <div class="form-group">
-                <label>Sélectionner depuis le menu</label>
-                <select name="plat_id" id="plat_id_selector" required onchange="updateDishPreview()">
-                    <option value="" disabled selected>Sélectionner un plat...</option>
-                    {% set categories = [] %}
-                    {% for plat in plats %}
-                        {% if plat.categorie not in categories %}
-                            {% set _ = categories.append(plat.categorie) %}
-                        {% endif %}
-                    {% endfor %}
-
-                    {% for cat in categories|sort %}
-                    <optgroup label="{{ cat }}">
-                        {% for plat in plats %}
-                            {% if plat.categorie == cat %}
-                            <option value="{{ plat.id }}" data-price="{{ plat.prix }}">{{ plat.nom }}</option>
-                            {% endif %}
-                        {% endfor %}
-                    </optgroup>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="calculation-line">
-                <span>Prix unitaire: <strong id="unit_price_display">0 DH</strong></span>
-                <span>× {{ commande.nombre_personnes }} personnes</span>
-                <span>Sous-total: <strong id="subtotal_display">0 DH</strong></span>
-            </div>
-            <button type="submit">Ajouter le plat</button>
-        </form>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Plat</th>
-                    <th>Prix</th>
-                    <th>Personnes</th>
-                    <th>Sous-total</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for detail in commande.details %}
-                <tr>
-                    <td>{{ detail.plat.nom }}</td>
-                    <td>{{ detail.prix_unitaire }} DH</td>
-                    <td>{{ detail.quantite }}</td>
-                    <td><strong>{{ detail.quantite * detail.prix_unitaire }} DH</strong></td>
-                </tr>
-                {% else %}
-                <tr><td colspan="4">Aucun plat sélectionné.</td></tr>
-                {% endfor %}
-                <tr class="total-row">
-                    <td colspan="3">Total commande</td>
-                    <td>{{ commande.total }} DH</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div class="card">
-        <h2>Étape 4 - Confirmation</h2>
-        <div class="compact-recap">
-            <p><strong>Client:</strong> {{ commande.client.nom }}</p>
-            <p><strong>Date:</strong> {{ commande.date_evenement.strftime('%d/%m/%Y %H:%M') }}</p>
-            <p><strong>Lieu:</strong> {{ commande.lieu or '-' }}</p>
-            <p><strong>Total:</strong> {{ commande.total }} DH</p>
-        </div>
-        <form action="{{ url_for('update_statut', id=commande.id) }}" method="POST">
-            <div class="form-group">
-                <label>Statut commande</label>
-                <select name="statut">
-                    {% for statut in statuts %}
-                    <option value="{{ statut }}" {% if commande.statut == statut %}selected{% endif %}>{{ statut }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <button type="submit">Sauvegarder le statut</button>
-        </form>
-    </div>
-</div>
-
-<div class="workflow-steps">
-    <div class="card">
-        <h2>Étape 5 - Paiement</h2>
-        <div class="payment-summary">
-            <div>
-                <span>Total dû</span>
-                <strong>{{ commande.total }} DH</strong>
-            </div>
-            <div>
-                <span>Déjà payé</span>
-                <strong>{{ commande.total_paye }} DH</strong>
-            </div>
-            <div>
-                <span>Reste à payer</span>
-                <strong>{{ commande.reste_a_payer }} DH</strong>
-            </div>
-        </div>
-
-        <form action="{{ url_for('add_paiement_commande', id=commande.id) }}" method="POST">
-            <div class="inline-fields">
-                <div class="form-group">
-                    <label>Montant</label>
-                    <input type="number" step="0.01" min="0.01" name="montant" required>
+<div class="dashboard-grid">
+    <div style="display: flex; flex-direction: column; gap: 30px;">
+        <!-- Step 3: Plats -->
+        {% call card(title="Composition du Menu", subtitle="Ajouter des plats à la commande") %}
+            <form action="{{ url_for('add_plat_to_commande', id=commande.id) }}" method="POST" style="margin-bottom: 30px;">
+                <div class="dashboard-grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="form-group">
+                        <label>Sélectionner un plat</label>
+                        <select name="plat_id" id="plat_id_selector" required onchange="updateDishPreview()">
+                            <option value="" disabled selected>Choisir...</option>
+                            {% for plat in plats %}
+                            <option value="{{ plat.id }}" data-price="{{ plat.prix }}">{{ plat.nom }} ({{ plat.prix }} DH)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="glass-card" style="padding: 15px; background: rgba(255,255,255,0.02); display: flex; flex-direction: column; justify-content: center;">
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Estimation</div>
+                        <div style="font-size: 1.2rem; font-weight: 700;">
+                            <span id="unit_price_display">0</span> DH × {{ commande.nombre_personnes }} = <span id="subtotal_display" style="color: var(--accent);">0</span> DH
+                        </div>
+                    </div>
                 </div>
+                {{ button("Ajouter au Menu", type="submit", icon="plus", class="w-full") }}
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Désignation</th>
+                            <th>Unitaire</th>
+                            <th>Quantité</th>
+                            <th style="text-align: right;">Sous-total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detail in commande.details %}
+                        <tr>
+                            <td>{{ detail.plat.nom }}</td>
+                            <td>{{ detail.prix_unitaire }} DH</td>
+                            <td>{{ detail.quantite }}</td>
+                            <td style="text-align: right; font-weight: 700;">{{ detail.quantite * detail.prix_unitaire }} DH</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr style="background: rgba(59, 130, 246, 0.1);">
+                            <td colspan="3" style="text-align: right; font-weight: 800; padding: 20px;">TOTAL ÉVÉNEMENT</td>
+                            <td style="text-align: right; font-weight: 800; font-size: 1.2rem; color: var(--accent); padding: 20px;">{{ commande.total }} DH</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        {% endcall %}
+
+        <!-- Step 5: Paiements -->
+        {% call card(title="Suivi Financier", subtitle="Gérer les encaissements") %}
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr; margin-bottom: 30px;">
+                <div class="glass-card" style="padding: 15px; border-left: 4px solid var(--accent);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Total Dû</div>
+                    <div style="font-size: 1.25rem; font-weight: 800;">{{ commande.total }} DH</div>
+                </div>
+                <div class="glass-card" style="padding: 15px; border-left: 4px solid var(--success);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Réglé</div>
+                    <div style="font-size: 1.25rem; font-weight: 800;">{{ commande.total_paye }} DH</div>
+                </div>
+                <div class="glass-card" style="padding: 15px; border-left: 4px solid var(--danger);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Solde</div>
+                    <div style="font-size: 1.25rem; font-weight: 800;">{{ commande.reste_a_payer }} DH</div>
+                </div>
+            </div>
+
+            <form action="{{ url_for('add_paiement_commande', id=commande.id) }}" method="POST" style="margin-bottom: 30px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                    {{ input("montant", "Montant", type="number", required=True) }}
+                    <div class="form-group">
+                        <label>Mode</label>
+                        <select name="methode" required>
+                            {% for mode in modes_paiement %}
+                            <option value="{{ mode }}">{{ mode }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {{ input("date_paiement", "Date", type="datetime-local") }}
+                </div>
+                {{ button("Enregistrer Paiement", type="submit", icon="check", variant="success", class="w-full") }}
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Méthode</th>
+                            <th style="text-align: right;">Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in commande.paiements %}
+                        <tr>
+                            <td>{{ p.date_paiement.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ badge(p.methode, variant="info") }}</td>
+                            <td style="text-align: right; font-weight: 700;">{{ p.montant }} DH</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endcall %}
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 30px;">
+        <!-- Info Client -->
+        {% call card(title="Fiche Client") %}
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 900;">
+                        {{ commande.client.nom[0] }}
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 1.1rem;">{{ commande.client.nom }}</div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem;">{{ commande.client.email }}</div>
+                    </div>
+                </div>
+                <div style="font-size: 0.9rem; border-top: 1px solid var(--glass-border); padding-top: 15px;">
+                    <div style="margin-bottom: 10px;"><i data-lucide="phone" style="width:14px; margin-right:10px;"></i>{{ commande.client.telephone or 'N/A' }}</div>
+                    <div style="margin-bottom: 10px;"><i data-lucide="map-pin" style="width:14px; margin-right:10px;"></i>{{ commande.lieu or 'N/A' }}</div>
+                    <div><i data-lucide="users" style="width:14px; margin-right:10px;"></i>{{ commande.nombre_personnes }} convives</div>
+                </div>
+            </div>
+        {% endcall %}
+
+        <!-- Statut Follow-up -->
+        {% call card(title="Workflow", subtitle="Suivi de production") %}
+            <form action="{{ url_for('update_statut', id=commande.id) }}" method="POST">
                 <div class="form-group">
-                    <label>Mode</label>
-                    <select name="methode" required>
-                        {% for mode in modes_paiement %}
-                        <option value="{{ mode }}">{{ mode }}</option>
+                    <label>Statut Actuel</label>
+                    <select name="statut" style="margin-bottom: 15px;">
+                        {% for statut in statuts %}
+                        <option value="{{ statut }}" {% if commande.statut == statut %}selected{% endif %}>{{ statut }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-group">
-                    <label>Date</label>
-                    <input type="datetime-local" name="date_paiement">
+                {{ button("Mettre à Jour", type="submit", icon="refresh-cw", variant="outline", class="w-full") }}
+            </form>
+
+            <div style="margin-top: 30px; display: flex; flex-direction: column; gap: 15px;">
+                {% for statut in statuts %}
+                <div style="display: flex; align-items: center; gap: 15px; opacity: {{ 1 if commande.statut == statut else 0.3 }};">
+                    <div style="width: 12px; height: 12px; border-radius: 50%; background: {{ 'var(--accent)' if commande.statut == statut else '#fff' }}; box-shadow: {{ '0 0 10px var(--accent-glow)' if commande.statut == statut else 'none' }};"></div>
+                    <div style="font-weight: {{ 700 if commande.statut == statut else 400 }}; font-size: 0.9rem;">{{ statut }}</div>
                 </div>
-            </div>
-            <button type="submit">Enregistrer le paiement</button>
-        </form>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Montant</th>
-                    <th>Mode</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for paiement in commande.paiements %}
-                <tr>
-                    <td>{{ paiement.date_paiement.strftime('%d/%m/%Y %H:%M') }}</td>
-                    <td>{{ paiement.montant }} DH</td>
-                    <td>{{ paiement.methode }}</td>
-                </tr>
-                {% else %}
-                <tr><td colspan="3">Aucun paiement enregistré.</td></tr>
                 {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <div class="card">
-        <h2>Étape 6 - Suivi</h2>
-        <ol class="status-flow">
-            {% for statut in statuts %}
-            <li class="{% if commande.statut == statut %}current{% endif %}">{{ statut }}</li>
-            {% endfor %}
-        </ol>
+            </div>
+        {% endcall %}
     </div>
 </div>
 
 <script>
 function updateDishPreview() {
     const selector = document.getElementById('plat_id_selector');
-    const selectedOption = selector.options[selector.selectedIndex];
-    const price = Number(selectedOption.getAttribute('data-price') || 0);
+    const price = Number(selector.options[selector.selectedIndex].getAttribute('data-price') || 0);
     const people = Number('{{ commande.nombre_personnes }}');
-
-    document.getElementById('unit_price_display').textContent = price.toFixed(2) + ' DH';
-    document.getElementById('subtotal_display').textContent = (price * people).toFixed(2) + ' DH';
+    document.getElementById('unit_price_display').textContent = price;
+    document.getElementById('subtotal_display').textContent = (price * people).toLocaleString();
 }
 </script>
 {% endblock %}

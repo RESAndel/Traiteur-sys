@@ -1,106 +1,95 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="dashboard-header">
-    <h1>Tableau de Bord</h1>
-    <p>Bienvenue sur votre interface de gestion TraiteurPro.</p>
+<div class="dashboard-header" style="margin-bottom: 40px;">
+    <h1 style="font-size: 2.5rem; font-weight: 900; margin: 0;">Analytics Dashboard</h1>
+    <p style="color: var(--text-secondary); font-size: 1.1rem;">Bienvenue sur votre interface de gestion TraiteurPro 2026.</p>
 </div>
 
-<!-- Stats Row -->
-<div class="stats-row">
-    <div class="stat-card">
-        <span class="stat-label">Total Commandes</span>
-        <span class="stat-value">{{ commandes|length }}</span>
-    </div>
-    <div class="stat-card">
-        <span class="stat-label">Total Clients</span>
-        <span class="stat-value">{{ clients|length }}</span>
-    </div>
-    <div class="stat-card">
-        <span class="stat-label">Chiffre d'Affaires</span>
-        <span class="stat-value">{{ stats.revenue|sum }} DH</span>
-    </div>
-    <div class="stat-card">
-        <span class="stat-label">Menu</span>
-        <span class="stat-value">{{ plats|length }} Plats</span>
-    </div>
+<!-- Stats Bento Grid -->
+<div class="stats-grid">
+    {{ stat_card("Commandes", commandes|length, "shopping-bag", trend=12, color="accent") }}
+    {{ stat_card("Clients", clients|length, "users", trend=5, color="success") }}
+    {{ stat_card("Chiffre d'Affaires", (stats.revenue|sum)|int ~ " DH", "trending-up", trend=8, color="warning") }}
+    {{ stat_card("Menu Plats", plats|length, "utensils", trend=0, color="danger") }}
 </div>
 
 <!-- Charts Section -->
-<div class="charts-grid">
-    <div class="card">
-        <h2>Évolution des Commandes & Revenus</h2>
-        <div style="position: relative; height: 300px;">
+<div class="dashboard-grid" style="margin-bottom: 40px;">
+    {% call card(title="Performance Commerciale", subtitle="Évolution des revenus et commandes mensuelles") %}
+        <div style="position: relative; height: 350px;">
             <canvas id="revenueChart"></canvas>
         </div>
-    </div>
-    <div class="card">
-        <h2>État des Paiements</h2>
-        <div style="position: relative; height: 300px;">
+    {% endcall %}
+    
+    {% call card(title="État de la Trésorerie", subtitle="Répartition des statuts de paiement") %}
+        <div style="position: relative; height: 350px;">
             <canvas id="paymentChart"></canvas>
         </div>
-    </div>
+    {% endcall %}
 </div>
 
 <div class="dashboard-grid">
-    <!-- Section Commandes -->
-    <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="margin: 0;">Commandes Récentes</h2>
-            <a href="{{ url_for('commandes') }}" style="font-size: 0.85rem; color: var(--accent-color); font-weight: 600; text-decoration: none;">Voir tout</a>
+    {% set recent_orders_actions %}
+        {{ button("Voir tout", href=url_for('commandes'), variant="outline", size="sm") }}
+    {% endset %}
+    {% call card(title="Commandes Récentes", actions=recent_orders_actions) %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="text-center">Date</th>
+                        <th>Client</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cmd in commandes[:5] %}
+                    <tr>
+                        <td class="text-center">{{ cmd.date_evenement.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ cmd.client.nom }}</td>
+                        <td>{{ badge(cmd.statut, variant="info") }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">Aucune commande active.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Client</th>
-                    <th>Statut</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for cmd in commandes[:5] %}
-                <tr>
-                    <td>{{ cmd.date_evenement.strftime('%d/%m/%Y') }}</td>
-                    <td>{{ cmd.client.nom }}</td>
-                    <td><span class="badge">{{ cmd.statut }}</span></td>
-                </tr>
-                {% else %}
-                <tr><td colspan="3">Aucune commande.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    {% endcall %}
 
-    <!-- Section Clients -->
-    <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="margin: 0;">Derniers Clients</h2>
-            <a href="{{ url_for('clients') }}" style="font-size: 0.85rem; color: var(--accent-color); font-weight: 600; text-decoration: none;">Voir tout</a>
+    {% call card(title="Nouveaux Clients") %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Contact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients[:5]|reverse %}
+                    <tr>
+                        <td>{{ client.nom }}</td>
+                        <td style="color: var(--text-secondary); font-size: 0.85rem;">{{ client.telephone or client.email }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Nom</th>
-                    <th>Téléphone</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for client in clients[:5]|reverse %}
-                <tr>
-                    <td>{{ client.nom }}</td>
-                    <td>{{ client.telephone }}</td>
-                </tr>
-                {% else %}
-                <tr><td colspan="2">Aucun client.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    {% endcall %}
 </div>
 
 <script>
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+
     // Revenue & Orders Chart
     const ctxRevenue = document.getElementById('revenueChart').getContext('2d');
+    const gradient = ctxRevenue.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+    gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+
     new Chart(ctxRevenue, {
         type: 'line',
         data: {
@@ -109,17 +98,19 @@
                 label: 'Revenus (DH)',
                 data: {{ stats.revenue|tojson }},
                 borderColor: '#3b82f6',
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                borderWidth: 3,
+                backgroundColor: gradient,
+                borderWidth: 4,
                 fill: true,
                 tension: 0.4,
+                pointBackgroundColor: '#3b82f6',
+                pointBorderColor: '#fff',
+                pointHoverRadius: 6,
                 yAxisID: 'y'
             }, {
-                label: 'Nombre de Commandes',
+                label: 'Commandes',
                 data: {{ stats.orders|tojson }},
-                borderColor: '#10b981',
-                backgroundColor: '#10b981',
-                borderWidth: 2,
+                backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                borderRadius: 8,
                 type: 'bar',
                 yAxisID: 'y1'
             }]
@@ -128,23 +119,18 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'bottom' }
+                legend: { position: 'top', align: 'end' }
             },
             scales: {
                 y: {
-                    type: 'linear',
-                    display: true,
-                    position: 'left',
-                    title: { display: true, text: 'DH' },
-                    grid: { drawOnChartArea: false }
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { callback: value => value + ' DH' }
                 },
                 y1: {
-                    type: 'linear',
-                    display: true,
                     position: 'right',
-                    title: { display: true, text: 'Commandes' },
-                    grid: { drawOnChartArea: false }
-                }
+                    grid: { display: false }
+                },
+                x: { grid: { display: false } }
             }
         }
     });
@@ -162,16 +148,17 @@
                     {{ stats.payment_status['En attente'] }}
                 ],
                 backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
-                hoverOffset: 4
+                borderWidth: 0,
+                hoverOffset: 15
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: '75%',
             plugins: {
                 legend: { position: 'bottom' }
-            },
-            cutout: '70%'
+            }
         }
     });
 </script>

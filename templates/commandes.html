@@ -1,114 +1,136 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="card">
-    <h2>Étapes 1 & 2 - Client et commande</h2>
+<div class="dashboard-header" style="margin-bottom: 40px;">
+    <h1 style="font-size: 2.5rem; font-weight: 900;">Gestion Commandes</h1>
+</div>
+
+{% call card(title="Nouvelle Commande", subtitle="Planifier un nouvel événement") %}
     <form action="{{ url_for('add_commande') }}" method="POST">
-        <div class="workflow-grid">
-            <div>
-                <h3>Client</h3>
+        <div class="dashboard-grid">
+            <div class="glass-card" style="background: rgba(255,255,255,0.02); padding: 20px;">
+                <h3 style="margin-bottom: 20px;"><i data-lucide="user" style="vertical-align: middle; margin-right: 10px;"></i>Sélection Client</h3>
                 <div class="form-group">
-                    <label>
-                        <input type="radio" name="client_mode" value="existing" checked onchange="toggleClientMode()">
-                        Client existant
-                    </label>
-                    <select name="client_id" id="existing_client">
-                        {% for client in clients %}
-                        <option value="{{ client.id }}">{{ client.nom }} - {{ client.telephone or client.email }}</option>
-                        {% endfor %}
-                    </select>
+                    <label>Mode de sélection</label>
+                    <div style="display: flex; gap: 20px; margin-bottom: 15px;">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="radio" name="client_mode" value="existing" checked onchange="toggleClientMode()" style="width: auto;">
+                            Existant
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="radio" name="client_mode" value="new" onchange="toggleClientMode()" style="width: auto;">
+                            Nouveau
+                        </label>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label>
-                        <input type="radio" name="client_mode" value="new" onchange="toggleClientMode()">
-                        Nouveau client
-                    </label>
-                    <div id="new_client_fields" class="inline-fields muted-panel">
-                        <input type="text" name="new_client_nom" placeholder="Nom">
-                        <input type="text" name="new_client_telephone" placeholder="Téléphone">
-                        <input type="email" name="new_client_email" placeholder="Email">
+                <div id="existing_client_group">
+                    <div class="form-group">
+                        <label>Choisir un client</label>
+                        <select name="client_id" id="existing_client">
+                            {% for client in clients %}
+                            <option value="{{ client.id }}">{{ client.nom }} ({{ client.telephone or client.email }})</option>
+                            {% endfor %}
+                        </select>
                     </div>
+                </div>
+
+                <div id="new_client_fields" style="display: none;">
+                    {{ input("new_client_nom", "Nom", placeholder="Nouveau client") }}
+                    {{ input("new_client_email", "Email", type="email", placeholder="email@example.com") }}
+                    {{ input("new_client_telephone", "Téléphone", placeholder="+33...") }}
                 </div>
             </div>
 
-            <div>
-                <h3>Commande</h3>
+            <div class="glass-card" style="background: rgba(255,255,255,0.02); padding: 20px;">
+                <h3 style="margin-bottom: 20px;"><i data-lucide="calendar" style="vertical-align: middle; margin-right: 10px;"></i>Logistique Événement</h3>
+                {{ input("date_evenement", "Date et Heure", type="datetime-local" , required=True) }}
+                {{ input("lieu", "Lieu de l'événement", placeholder="Palais des Congrès...", required=True) }}
+                {{ input("nombre_personnes", "Nombre de Personnes", type="number", value="50", required=True) }}
                 <div class="form-group">
-                    <label>Date de l'événement</label>
-                    <input type="datetime-local" name="date_evenement" required>
-                </div>
-                <div class="form-group">
-                    <label>Lieu</label>
-                    <input type="text" name="lieu" required>
-                </div>
-                <div class="form-group">
-                    <label>Nombre de personnes</label>
-                    <input type="number" name="nombre_personnes" min="1" value="1" required>
-                </div>
-                <div class="form-group">
-                    <label>Employé assigné</label>
+                    <label>Employé Responsable</label>
                     <select name="employe_id" required>
                         {% for emp in employes %}
-                        <option value="{{ emp.id }}">{{ emp.nom }} - {{ emp.poste }}</option>
+                        <option value="{{ emp.id }}">{{ emp.nom }} ({{ emp.poste }})</option>
                         {% endfor %}
                     </select>
                 </div>
             </div>
         </div>
-        <button type="submit">Créer la commande</button>
+        <div style="margin-top: 30px; text-align: center;">
+            {{ button("Créer le Dossier de Commande", type="submit", icon="plus-circle", size="lg") }}
+        </div>
     </form>
-</div>
+{% endcall %}
 
-<div class="card">
-    <h2>Commandes</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Client</th>
-                <th>Date</th>
-                <th>Lieu</th>
-                <th>Pers.</th>
-                <th>Total</th>
-                <th>Paiement</th>
-                <th>Statut</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for cmd in commandes %}
-            <tr>
-                <td>#{{ cmd.id }}</td>
-                <td>{{ cmd.client.nom }}</td>
-                <td>{{ cmd.date_evenement.strftime('%d/%m/%Y %H:%M') }}</td>
-                <td>{{ cmd.lieu or '-' }}</td>
-                <td>{{ cmd.nombre_personnes }}</td>
-                <td>{{ cmd.total }} DH</td>
-                <td><span class="badge {% if cmd.statut_paiement == 'Payé' %}status-paye{% elif cmd.statut_paiement == 'Partiel' %}status-partiel{% else %}status-en-attente{% endif %}">{{ cmd.statut_paiement }}</span></td>
-                <td>{{ cmd.statut }}</td>
-                <td><a href="{{ url_for('commande_details', id=cmd.id) }}" class="button-link">Gérer</a></td>
-            </tr>
-            {% else %}
-            <tr><td colspan="9">Aucune commande.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div style="margin-top: 40px;">
+    {% call card(title="Registre des Commandes") %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Client & Lieu</th>
+                        <th class="text-center">Date Événement</th>
+                        <th>Finances</th>
+                        <th>Statut</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cmd in commandes %}
+                    <tr>
+                        <td style="font-weight: 800; color: var(--accent);">#{{ cmd.id }}</td>
+                        <td>
+                            <div class="identity-cell">
+                                <div class="avatar-sm" style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);">{{ cmd.client.nom[0] }}</div>
+                                <div>
+                                    <div style="font-weight: 700;">{{ cmd.client.nom }}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);"><i data-lucide="map-pin" style="width:10px; margin-right:5px; vertical-align: middle;"></i>{{ cmd.lieu or '-' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <div style="font-weight: 600;">{{ cmd.date_evenement.strftime('%d/%m/%Y') }}</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);">{{ cmd.date_evenement.strftime('%H:%M') }} · {{ cmd.nombre_personnes }} pers.</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 700; margin-bottom: 5px;">{{ cmd.total }} DH</div>
+                            <div>{{ badge(cmd.statut_paiement, variant="success" if cmd.statut_paiement == 'Payé' else ("warning" if cmd.statut_paiement == 'Partiel' else "danger")) }}</div>
+                        </td>
+                        <td>{{ badge(cmd.statut, variant="info") }}</td>
+                        <td>
+                            <div class="action-center">
+                                {{ button("", href=url_for('commande_details', id=cmd.id), variant="primary", size="sm", icon="chevron-right", class="btn-icon") }}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endcall %}
 </div>
 
 <script>
 function toggleClientMode() {
     const mode = document.querySelector('input[name="client_mode"]:checked').value;
+    const existingGroup = document.getElementById('existing_client_group');
+    const newGroup = document.getElementById('new_client_fields');
     const existingClient = document.getElementById('existing_client');
-    const newClientFields = document.getElementById('new_client_fields');
 
-    existingClient.disabled = mode !== 'existing';
-    newClientFields.querySelectorAll('input').forEach((input) => {
-        input.disabled = mode !== 'new';
-        input.required = mode === 'new' && input.name !== 'new_client_telephone';
-    });
+    if (mode === 'existing') {
+        existingGroup.style.display = 'block';
+        newGroup.style.display = 'none';
+        existingClient.disabled = false;
+        newGroup.querySelectorAll('input').forEach(i => i.required = false);
+    } else {
+        existingGroup.style.display = 'none';
+        newGroup.style.display = 'block';
+        existingClient.disabled = true;
+        newGroup.querySelector('[name="new_client_nom"]').required = true;
+        newGroup.querySelector('[name="new_client_email"]').required = true;
+    }
 }
-
-toggleClientMode();
 </script>
 {% endblock %}

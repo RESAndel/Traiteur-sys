@@ -1,117 +1,115 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="dashboard-header">
-    <h1>Paramètres</h1>
+<div class="dashboard-header" style="margin-bottom: 40px;">
+    <h1 style="font-size: 2.5rem; font-weight: 900;">Configurations</h1>
 </div>
 
-<div class="workflow-steps">
-    <div class="card">
-        <h2>Plats du menu</h2>
-        <form action="{{ url_for('add_plat') }}" method="POST">
-            <div class="form-group">
-                <label>Sélectionner un plat type</label>
-                <select name="nom" id="dish_selector" required onchange="updatePrice()">
-                    <option value="" disabled selected>Choisir un plat du catalogue...</option>
-                    {% for category, dishes in catalogue.items() %}
-                    <optgroup label="{{ category }}">
-                        {% for dish in dishes %}
-                        <option value="{{ dish.nom }}" data-price="{{ dish.prix }}">{{ dish.nom }}</option>
+<div class="dashboard-grid">
+    <div style="display: flex; flex-direction: column; gap: 30px;">
+        {% call card(title="Menu Digital", subtitle="Gérer le catalogue des plats") %}
+            <form action="{{ url_for('add_plat') }}" method="POST" style="margin-bottom: 30px;">
+                <div class="form-group">
+                    <label>Plat Type (Catalogue)</label>
+                    <select name="nom" id="dish_selector" required onchange="updatePrice()">
+                        <option value="" disabled selected>Choisir...</option>
+                        {% for category, dishes in catalogue.items() %}
+                        <optgroup label="{{ category }}">
+                            {% for dish in dishes %}
+                            <option value="{{ dish.nom }}" data-price="{{ dish.prix }}">{{ dish.nom }}</option>
+                            {% endfor %}
+                        </optgroup>
                         {% endfor %}
-                    </optgroup>
-                    {% endfor %}
-                    <option value="Autre">Autre (manuel)</option>
-                </select>
+                        <option value="Autre">Autre (Saisie Manuelle)</option>
+                    </select>
+                </div>
+                
+                <div id="custom_name_group" style="display: none;">
+                    {{ input("custom_nom", "Nom du Plat Personnalisé", placeholder="Ex: Tajine de Homard") }}
+                </div>
+
+                {{ input("prix", "Prix Unitaire (DH)", type="number", id="dish_price", required=True) }}
+                
+                <div class="form-group">
+                    <label>Description & Recette</label>
+                    <textarea name="description" placeholder="Notes de préparation..." rows="2"></textarea>
+                </div>
+
+                {{ button("Ajouter au Menu Actif", type="submit", icon="plus", class="w-full") }}
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Catégorie</th>
+                            <th>Plat</th>
+                            <th>Tarif</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plat in plats %}
+                        <tr>
+                            <td>{{ badge(plat.categorie, variant="info") }}</td>
+                            <td><div style="font-weight: 700;">{{ plat.nom }}</div></td>
+                            <td>{{ plat.prix }} DH</td>
+                            <td>
+                                <form action="{{ url_for('remove_plat', id=plat.id) }}" method="POST">
+                                    <button type="submit" style="background:none; border:none; color:var(--danger); cursor:pointer;"><i data-lucide="trash-2"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
-
-            <div class="form-group" id="custom_name_group" style="display: none;">
-                <label>Nom du plat personnalisé</label>
-                <input type="text" name="custom_nom" id="custom_nom">
-            </div>
-
-            <div class="form-group">
-                <label>Prix par personne (DH)</label>
-                <input type="number" step="0.01" min="0" name="prix" id="dish_price" required>
-            </div>
-
-            <div class="form-group">
-                <label>Description / Notes</label>
-                <textarea name="description" placeholder="Préparation, ingrédients spéciaux..."></textarea>
-            </div>
-
-            <button type="submit">Ajouter au menu</button>
-        </form>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Catégorie</th>
-                    <th>Plat</th>
-                    <th>Prix/pers.</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for plat in plats %}
-                <tr>
-                    <td><span class="badge">{{ plat.categorie }}</span></td>
-                    <td>{{ plat.nom }}</td>
-                    <td>{{ plat.prix }} DH</td>
-                    <td>
-                        <form action="{{ url_for('remove_plat', id=plat.id) }}" method="POST" class="inline-form">
-                            <button type="submit" class="danger-button">Retirer du menu</button>
-                        </form>
-                    </td>
-                </tr>
-                {% else %}
-                <tr><td colspan="4">Aucun plat configuré.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        {% endcall %}
     </div>
 
-    <div class="card">
-        <h2>Employés</h2>
-        <form action="{{ url_for('add_employe') }}" method="POST">
-            <div class="form-group">
-                <label>Nom</label>
-                <input type="text" name="nom" required>
-            </div>
-            <div class="form-group">
-                <label>Rôle / Poste</label>
-                <select name="poste" required>
-                    {% for category, items in roles.items() %}
-                    <optgroup label="{{ category }}">
-                        {% for item in items %}
-                        <option value="{{ item }}">{{ item }}</option>
+    <div style="display: flex; flex-direction: column; gap: 30px;">
+        {% call card(title="Ressources Humaines", subtitle="Équipe et assignations") %}
+            <form action="{{ url_for('add_employe') }}" method="POST" style="margin-bottom: 30px;">
+                {{ input("nom", "Nom de l'employé", required=True) }}
+                <div class="form-group">
+                    <label>Rôle / Poste</label>
+                    <select name="poste" required>
+                        {% for category, items in roles.items() %}
+                        <optgroup label="{{ category }}">
+                            {% for item in items %}
+                            <option value="{{ item }}">{{ item }}</option>
+                            {% endfor %}
+                        </optgroup>
                         {% endfor %}
-                    </optgroup>
-                    {% endfor %}
-                </select>
-            </div>
-            <button type="submit">Ajouter l'employé</button>
-        </form>
+                    </select>
+                </div>
+                {{ button("Recruter", type="submit", icon="user-plus", class="w-full") }}
+            </form>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Nom</th>
-                    <th>Poste</th>
-                    <th>Assignations</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for emp in employes %}
-                <tr>
-                    <td>{{ emp.nom }}</td>
-                    <td>{{ emp.poste }}</td>
-                    <td>{{ emp.commandes|length }}</td>
-                </tr>
-                {% else %}
-                <tr><td colspan="3">Aucun employé configuré.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Collaborateur</th>
+                            <th style="text-align: right;">Charge</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in employes %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">{{ emp.nom }}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">{{ emp.poste }}</div>
+                            </td>
+                            <td style="text-align: right;">
+                                {{ badge(emp.commandes|length ~ " events", variant="success" if emp.commandes|length < 5 else "warning") }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endcall %}
     </div>
 </div>
 
@@ -119,17 +117,18 @@
 function updatePrice() {
     const selector = document.getElementById('dish_selector');
     const priceInput = document.getElementById('dish_price');
-    const customNameGroup = document.getElementById('custom_name_group');
-    const selectedOption = selector.options[selector.selectedIndex];
+    const customGroup = document.getElementById('custom_name_group');
+    const customInput = document.getElementById('custom_nom');
+    const selected = selector.options[selector.selectedIndex];
 
     if (selector.value === 'Autre') {
-        customNameGroup.style.display = 'flex';
-        document.getElementById('custom_nom').required = true;
+        customGroup.style.display = 'block';
+        customInput.required = true;
         priceInput.value = '';
     } else {
-        customNameGroup.style.display = 'none';
-        document.getElementById('custom_nom').required = false;
-        priceInput.value = selectedOption.getAttribute('data-price') || '';
+        customGroup.style.display = 'none';
+        customInput.required = false;
+        priceInput.value = selected.getAttribute('data-price') || '';
     }
 }
 </script>

@@ -1,9 +1,9 @@
 from datetime import datetime
-
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 from sqlalchemy import text
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 
-from models import Client, Commande, DetailCommande, Employe, Paiement, Plat, db
+from models import Client, Commande, DetailCommande, Employe, Paiement, Plat, User, db
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///traiteur.db'
@@ -11,6 +11,42 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SECRET_KEY'] = 'dev-key-123'
 
 db.init_app(app)
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = "Veuillez vous connecter pour accéder à cette page."
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# --- AUTH ---
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        user = User.query.filter_by(username=username).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            flash('Bienvenue dans votre espace TraiteurPro.')
+            return redirect(url_for('index'))
+        else:
+            flash('Accès refusé : identifiants invalides.')
+    return render_template('login.html')
+
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('Vous avez été déconnecté avec succès.')
+    return redirect(url_for('login'))
 
 STATUTS_COMMANDE = ['En attente', 'Confirmée', 'En préparation', 'Livrée', 'Terminée']
 MODES_PAIEMENT = ['Espèces', 'Virement', 'Chèque']
@@ -50,6 +86,13 @@ def parse_payment_date(value):
 with app.app_context():
     db.create_all()
     migrate_database()
+    
+    # Create admin user if not exists
+    if not User.query.filter_by(username='admin').first():
+        admin = User(username='admin')
+        admin.set_password('admin')
+        db.session.add(admin)
+        db.session.commit()
 
 
 @app.context_processor
@@ -58,6 +101,7 @@ def inject_now():
 
 
 @app.route('/')
+@login_required
 def index():
     all_clients = Client.query.all()
     all_commandes = Commande.query.order_by(Commande.date_evenement.desc()).all()
@@ -104,20 +148,16 @@ def index():
     )
 
 
-@app.route('/logout')
-def logout():
-    flash('Vous avez été déconnecté.')
-    return redirect(url_for('index'))
-
-
 # --- CLIENTS ---
 @app.route('/clients')
+@login_required
 def clients():
     all_clients = Client.query.order_by(Client.nom).all()
     return render_template('clients.html', clients=all_clients)
 
 
 @app.route('/clients/add', methods=['POST'])
+@login_required
 def add_client():
     new_client = Client(
         nom=request.form.get('nom'),
@@ -131,6 +171,7 @@ def add_client():
 
 
 @app.route('/clients/<int:id>/report')
+@login_required
 def client_report(id):
     client = Client.query.get_or_404(id)
     return render_template('client_report.html', client=client)
@@ -138,6 +179,7 @@ def client_report(id):
 
 # --- COMMANDES ---
 @app.route('/commandes')
+@login_required
 def commandes():
     all_commandes = Commande.query.order_by(Commande.date_evenement.desc()).all()
     all_clients = Client.query.order_by(Client.nom).all()
@@ -151,6 +193,7 @@ def commandes():
 
 
 @app.route('/commandes/add', methods=['POST'])
+@login_required
 def add_commande():
     client_id = resolve_client_id()
     if not client_id:
@@ -201,6 +244,7 @@ def employe_est_occupe(employe, date_evenement):
 
 
 @app.route('/commandes/<int:id>')
+@login_required
 def commande_details(id):
     commande = Commande.query.get_or_404(id)
     all_plats = Plat.query.filter_by(actif=True).order_by(Plat.categorie, Plat.nom).all()
@@ -214,6 +258,7 @@ def commande_details(id):
 
 
 @app.route('/commandes/<int:id>/add_plat', methods=['POST'])
+@login_required
 def add_plat_to_commande(id):
     commande = Commande.query.get_or_404(id)
     plat = Plat.query.get_or_404(request.form.get('plat_id'))
@@ -229,6 +274,7 @@ def add_plat_to_commande(id):
 
 
 @app.route('/commandes/<int:id>/statut', methods=['POST'])
+@login_required
 def update_statut(id):
     statut = request.form.get('statut')
     if statut not in STATUTS_COMMANDE:
@@ -243,6 +289,7 @@ def update_statut(id):
 
 
 @app.route('/commandes/<int:id>/paiements/add', methods=['POST'])
+@login_required
 def add_paiement_commande(id):
     commande = Commande.query.get_or_404(id)
     montant = float(request.form.get('montant') or 0)
@@ -308,6 +355,7 @@ CATALOGUE_PLATS = {
 
 # --- PARAMETRES ---
 @app.route('/parametres')
+@login_required
 def parametres():
     all_plats = Plat.query.filter_by(actif=True).order_by(Plat.categorie, Plat.nom).all()
     all_employes = Employe.query.order_by(Employe.nom).all()
@@ -321,16 +369,19 @@ def parametres():
 
 
 @app.route('/plats')
+@login_required
 def plats():
     return redirect(url_for('parametres'))
 
 
 @app.route('/employes')
+@login_required
 def employes():
     return redirect(url_for('parametres'))
 
 
 @app.route('/plats/add', methods=['POST'])
+@login_required
 def add_plat():
     nom = request.form.get('nom')
     if nom == 'Autre':
@@ -351,6 +402,7 @@ def add_plat():
 
 
 @app.route('/plats/<int:id>/remove', methods=['POST'])
+@login_required
 def remove_plat(id):
     plat = Plat.query.get_or_404(id)
     plat.actif = False
@@ -360,6 +412,7 @@ def remove_plat(id):
 
 
 @app.route('/employes/add', methods=['POST'])
+@login_required
 def add_employe():
     new_employe = Employe(
         nom=request.form.get('nom'),
@@ -372,6 +425,7 @@ def add_employe():
 
 # --- PAIEMENTS ---
 @app.route('/paiements')
+@login_required
 def paiements():
     all_paiements = Paiement.query.order_by(Paiement.date_paiement.desc()).all()
     all_commandes = Commande.query.order_by(Commande.date_evenement.desc()).all()
@@ -384,6 +438,7 @@ def paiements():
 
 
 @app.route('/paiements/add', methods=['POST'])
+@login_required
 def add_paiement():
     new_paiement = Paiement(
         commande_id=request.form.get('commande_id'),
@@ -397,6 +452,7 @@ def add_paiement():
 
 
 @app.route('/paiements/report')
+@login_required
 def payments_report():
     all_paiements = Paiement.query.order_by(Paiement.date_paiement.desc()).all()
     return render_template('payment_report.html', paiements=all_paiements)

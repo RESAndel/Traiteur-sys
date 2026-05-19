@@ -1,0 +1,70 @@
+{% macro card(title=None, subtitle=None, class="", actions=None) %}
+<div class="glass-card {{ class }}">
+    {% if title or actions %}
+    <div class="card-header">
+        <div class="card-title-group">
+            {% if title %}<h2 class="card-title">{{ title }}</h2>{% endif %}
+            {% if subtitle %}<p class="card-subtitle">{{ subtitle }}</p>{% endif %}
+        </div>
+        {% if actions %}
+        <div class="card-actions">
+            {{ actions }}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    <div class="card-body">
+        {{ caller() if caller else '' }}
+    </div>
+</div>
+{% endmacro %}
+
+{% macro stat_card(label, value, icon_name, trend=None, color="accent") %}
+<div class="stat-card glass-card border-{{ color }}">
+    <div class="stat-content">
+        <span class="stat-label">{{ label }}</span>
+        <span class="stat-value">{{ value }}</span>
+        {% if trend %}
+        <span class="stat-trend {{ 'up' if trend > 0 else 'down' }}">
+            <i data-lucide="trending-{{ 'up' if trend > 0 else 'down' }}"></i>
+            {{ trend }}%
+        </span>
+        {% endif %}
+    </div>
+    <div class="stat-icon bg-{{ color }}">
+        <i data-lucide="{{ icon_name }}"></i>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro button(label, icon=None, type="button", variant="primary", size="md", class="", href=None) %}
+{% if href %}
+<a href="{{ href }}" class="btn btn-{{ variant }} btn-{{ size }} {{ class }}">
+    {% if icon %}<i data-lucide="{{ icon }}"></i>{% endif %}
+    <span>{{ label }}</span>
+</a>
+{% else %}
+<button type="{{ type }}" class="btn btn-{{ variant }} btn-{{ size }} {{ class }}">
+    {% if icon %}<i data-lucide="{{ icon }}"></i>{% endif %}
+    <span>{{ label }}</span>
+</button>
+{% endif %}
+{% endmacro %}
+
+{% macro badge(label, variant="info") %}
+<span class="badge badge-{{ variant }}">
+    {{ label }}
+</span>
+{% endmacro %}
+
+{% macro input(name, label, type="text", placeholder="", value="", required=False, icon=None, id=None) %}
+<div class="form-group">
+    {% if label %}<label for="{{ id or name }}">{{ label }}</label>{% endif %}
+    <div class="input-wrapper">
+        {% if icon %}<i data-lucide="{{ icon }}" class="input-icon"></i>{% endif %}
+        <input type="{{ type }}" name="{{ name }}" id="{{ id or name }}" 
+               placeholder="{{ placeholder }}" value="{{ value }}" 
+               {% if required %}required{% endif %} class="{{ 'with-icon' if icon else '' }}">
+    </div>
+</div>
+{% endmacro %}

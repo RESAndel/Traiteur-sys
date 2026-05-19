@@ -1,54 +1,62 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="card">
-    <h2>Ajouter un Client</h2>
-    <form action="{{ url_for('add_client') }}" method="POST">
-        <div class="form-group">
-            <label>Nom</label>
-            <input type="text" name="nom" required>
-        </div>
-        <div class="form-group">
-            <label>Email</label>
-            <input type="email" name="email" required>
-        </div>
-        <div class="form-group">
-            <label>Téléphone</label>
-            <input type="text" name="telephone">
-        </div>
-        <div class="form-group">
-            <label>Adresse</label>
-            <textarea name="adresse"></textarea>
-        </div>
-        <button type="submit">Ajouter</button>
-    </form>
+<div class="dashboard-header" style="margin-bottom: 40px;">
+    <h1 style="font-size: 2.5rem; font-weight: 900;">Gestion Clients</h1>
 </div>
 
-<div class="card">
-    <h2>Liste des Clients</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>Nom</th>
-                <th>Email</th>
-                <th>Téléphone</th>
-                <th>Adresse</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for client in clients %}
-            <tr>
-                <td>{{ client.nom }}</td>
-                <td>{{ client.email }}</td>
-                <td>{{ client.telephone }}</td>
-                <td>{{ client.adresse }}</td>
-                <td>
-                    <a href="{{ url_for('client_report', id=client.id) }}" class="button-link">Rapport</a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="dashboard-grid">
+    {% call card(title="Nouveau Client", subtitle="Ajouter un client au CRM") %}
+        <form action="{{ url_for('add_client') }}" method="POST">
+            {{ input("nom", "Nom complet", placeholder="Jean Dupont", required=True) }}
+            {{ input("email", "Email", type="email", placeholder="jean@example.com", required=True) }}
+            {{ input("telephone", "Téléphone", placeholder="+33 6...") }}
+            <div class="form-group">
+                <label>Adresse</label>
+                <textarea name="adresse" placeholder="123 Rue de la Paix..." rows="3"></textarea>
+            </div>
+            {{ button("Enregistrer le Client", type="submit", icon="user-plus", class="w-full") }}
+        </form>
+    {% endcall %}
+
+    {% call card(title="Base Clients", subtitle="Liste complète des clients enregistrés") %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Contact</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                    <tr>
+                        <td>
+                            <div class="identity-cell">
+                                <div class="avatar-sm">{{ client.nom[0] }}</div>
+                                <div>
+                                    <div style="font-weight: 700;">{{ client.nom }}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ client.adresse or 'Pas d\'adresse' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                <span style="font-size: 0.85rem;"><i data-lucide="mail" style="width:12px; height:12px; margin-right:5px; vertical-align: middle;"></i>{{ client.email }}</span>
+                                <span style="font-size: 0.85rem;"><i data-lucide="phone" style="width:12px; height:12px; margin-right:5px; vertical-align: middle;"></i>{{ client.telephone or '-' }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="action-center">
+                                {{ button("", href=url_for('client_report', id=client.id), variant="outline", size="sm", icon="file-text", class="btn-icon") }}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endcall %}
 </div>
 {% endblock %}
