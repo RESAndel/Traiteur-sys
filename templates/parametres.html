@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>Paramètres</h1>
+</div>
+
+<div class="workflow-steps">
+    <div class="card">
+        <h2>Plats du menu</h2>
+        <form action="{{ url_for('add_plat') }}" method="POST">
+            <div class="form-group">
+                <label>Sélectionner un plat type</label>
+                <select name="nom" id="dish_selector" required onchange="updatePrice()">
+                    <option value="" disabled selected>Choisir un plat du catalogue...</option>
+                    {% for category, dishes in catalogue.items() %}
+                    <optgroup label="{{ category }}">
+                        {% for dish in dishes %}
+                        <option value="{{ dish.nom }}" data-price="{{ dish.prix }}">{{ dish.nom }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                    <option value="Autre">Autre (manuel)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="custom_name_group" style="display: none;">
+                <label>Nom du plat personnalisé</label>
+                <input type="text" name="custom_nom" id="custom_nom">
+            </div>
+
+            <div class="form-group">
+                <label>Prix par personne (DH)</label>
+                <input type="number" step="0.01" min="0" name="prix" id="dish_price" required>
+            </div>
+
+            <div class="form-group">
+                <label>Description / Notes</label>
+                <textarea name="description" placeholder="Préparation, ingrédients spéciaux..."></textarea>
+            </div>
+
+            <button type="submit">Ajouter au menu</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Catégorie</th>
+                    <th>Plat</th>
+                    <th>Prix/pers.</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for plat in plats %}
+                <tr>
+                    <td><span class="badge">{{ plat.categorie }}</span></td>
+                    <td>{{ plat.nom }}</td>
+                    <td>{{ plat.prix }} DH</td>
+                    <td>
+                        <form action="{{ url_for('remove_plat', id=plat.id) }}" method="POST" class="inline-form">
+                            <button type="submit" class="danger-button">Retirer du menu</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4">Aucun plat configuré.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Employés</h2>
+        <form action="{{ url_for('add_employe') }}" method="POST">
+            <div class="form-group">
+                <label>Nom</label>
+                <input type="text" name="nom" required>
+            </div>
+            <div class="form-group">
+                <label>Rôle / Poste</label>
+                <select name="poste" required>
+                    {% for category, items in roles.items() %}
+                    <optgroup label="{{ category }}">
+                        {% for item in items %}
+                        <option value="{{ item }}">{{ item }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit">Ajouter l'employé</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Poste</th>
+                    <th>Assignations</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employes %}
+                <tr>
+                    <td>{{ emp.nom }}</td>
+                    <td>{{ emp.poste }}</td>
+                    <td>{{ emp.commandes|length }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">Aucun employé configuré.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function updatePrice() {
+    const selector = document.getElementById('dish_selector');
+    const priceInput = document.getElementById('dish_price');
+    const customNameGroup = document.getElementById('custom_name_group');
+    const selectedOption = selector.options[selector.selectedIndex];
+
+    if (selector.value === 'Autre') {
+        customNameGroup.style.display = 'flex';
+        document.getElementById('custom_nom').required = true;
+        priceInput.value = '';
+    } else {
+        customNameGroup.style.display = 'none';
+        document.getElementById('custom_nom').required = false;
+        priceInput.value = selectedOption.getAttribute('data-price') || '';
+    }
+}
+</script>
+{% endblock %}

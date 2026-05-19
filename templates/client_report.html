@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Rapport Client - {{ client.nom }}</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; color: #334155; padding: 40px; }
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 30px; }
+        .company-info h1 { margin: 0; color: #0f172a; }
+        .report-title { text-align: right; }
+        .client-section { margin-bottom: 40px; }
+        .client-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        h2 { border-left: 4px solid #3b82f6; padding-left: 10px; margin-bottom: 20px; font-size: 1.25rem; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #f1f5f9; }
+        th { background: #f8fafc; font-size: 0.875rem; text-transform: uppercase; color: #64748b; }
+        .total-row { font-weight: bold; background: #f8fafc; }
+        .badge { padding: 4px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+        .status-paye { background: #dcfce7; color: #166534; }
+        .status-partiel { background: #fef3c7; color: #92400e; }
+        .status-en-attente { background: #fee2e2; color: #991b1b; }
+        @media print {
+            .no-print { display: none; }
+            body { padding: 0; }
+            button { display: none; }
+        }
+        .print-btn { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button class="print-btn" onclick="window.print()">Imprimer le rapport</button>
+        <a href="{{ url_for('clients') }}" style="margin-left: 20px; color: #64748b; text-decoration: none;">← Retour</a>
+    </div>
+
+    <div class="header">
+        <div class="company-info">
+            <h1>TraiteurPro</h1>
+            <p>Gestion d'Événements Professionnels</p>
+        </div>
+        <div class="report-title">
+            <h2>Rapport d'Activité Client</h2>
+            <p>Généré le {{ now().strftime('%d/%m/%Y') }}</p>
+        </div>
+    </div>
+
+    <div class="client-section">
+        <h2>Informations Client</h2>
+        <div class="client-grid">
+            <div>
+                <p><strong>Nom:</strong> {{ client.nom }}</p>
+                <p><strong>Email:</strong> {{ client.email }}</p>
+            </div>
+            <div>
+                <p><strong>Téléphone:</strong> {{ client.telephone or '-' }}</p>
+                <p><strong>Adresse:</strong> {{ client.adresse or '-' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="orders-section">
+        <h2>Historique des Commandes</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Lieu</th>
+                    <th>Statut</th>
+                    <th>Paiement</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set total_client = namespace(value=0) %}
+                {% set total_paye = namespace(value=0) %}
+                {% for cmd in client.commandes %}
+                <tr>
+                    <td>#{{ cmd.id }}</td>
+                    <td>{{ cmd.date_evenement.strftime('%d/%m/%Y') }}</td>
+                    <td>{{ cmd.lieu or '-' }}</td>
+                    <td>{{ cmd.statut }}</td>
+                    <td>
+                        <span class="badge {% if cmd.statut_paiement == 'Payé' %}status-paye{% elif cmd.statut_paiement == 'Partiel' %}status-partiel{% else %}status-en-attente{% endif %}">
+                            {{ cmd.statut_paiement }}
+                        </span>
+                    </td>
+                    <td>{{ cmd.total }} DH</td>
+                </tr>
+                {% set total_client.value = total_client.value + cmd.total %}
+                {% set total_paye.value = total_paye.value + cmd.total_paye %}
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="5" style="text-align: right;">Total des Commandes</td>
+                    <td>{{ total_client.value }} DH</td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="5" style="text-align: right;">Total Réglé</td>
+                    <td>{{ total_paye.value }} DH</td>
+                </tr>
+                <tr class="total-row" style="color: #ef4444;">
+                    <td colspan="5" style="text-align: right;">Reste à Recouvrer</td>
+                    <td>{{ total_client.value - total_paye.value }} DH</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="footer" style="margin-top: 50px; text-align: center; color: #94a3b8; font-size: 0.75rem;">
+        <p>Document généré par TraiteurPro - Logiciel de gestion traiteur</p>
+    </div>
+</body>
+</html>

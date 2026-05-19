@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraiteurPro - Gestion Traiteur</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="with-sidebar">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('index') }}" class="logo">TraiteurPro</a>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-top">
+                <ul>
+                    <li><a href="{{ url_for('index') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('clients') }}">Clients</a></li>
+                    <li><a href="{{ url_for('commandes') }}">Commandes</a></li>
+                    <li><a href="{{ url_for('parametres') }}">Paramètres</a></li>
+                </ul>
+            </div>
+            <div class="nav-bottom">
+                <ul>
+                    <li><a href="{{ url_for('paiements') }}">Paiements</a></li>
+                    <li><a href="{{ url_for('logout') }}" class="logout-btn">Déconnexion</a></li>
+                </ul>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                {% for message in messages %}
+                  <div class="alert">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+        </header>
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Traiteur Événements Management</p>
+    </footer>
+</body>
+</html>
