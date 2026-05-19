@@ -9,7 +9,8 @@
     --danger: #ef4444;
     
     /* Deep Background System */
-    --bg-main: radial-gradient(circle at top left, #530e64, #7f1d1d, #520246); /* Dark Red Core */
+    --bg-img: url('../ChatGPT Image May 19, 2026, 10_08_12 PM.png');
+    --bg-main: linear-gradient(rgba(15, 23, 42, 0.6), rgba(15, 23, 42, 0.6)), var(--bg-img);
     --glass-bg: rgba(255, 255, 255, 0.05);
     --glass-border: rgba(255, 255, 255, 0.1);
     --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
@@ -36,6 +37,8 @@ body {
     margin: 0;
     padding: 0;
     background: var(--bg-main);
+    background-size: cover;
+    background-position: center;
     background-attachment: fixed;
     color: var(--text-primary);
     min-height: 100vh;
